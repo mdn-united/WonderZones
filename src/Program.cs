@@ -177,9 +177,14 @@ namespace WonderZones
                 string name = l.Name;
                 ToolStripMenuItem item = new ToolStripMenuItem(name + "  (" + Settings.ZonesText(l.Zones) + ")");
                 item.Checked = settings.TempZones == null && settings.ActiveLayout.Name == name;
-                item.Click += delegate { settings.Active = name; settings.TempZones = null; settings.Save(); };
+                item.Click += delegate { settings.Active = name; settings.TempZones = null; ShowSaveError(settings.Save()); };
                 layoutMenu.DropDownItems.Add(item);
             }
+        }
+
+        private void ShowSaveError(string error)
+        {
+            if (error != null) tray.ShowBalloonTip(4000, Title, error, ToolTipIcon.Warning);
         }
 
         private void ShowSettings()

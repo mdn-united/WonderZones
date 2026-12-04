@@ -107,7 +107,7 @@ The script produces `WonderZones.exe` in the project folder.
 
 ## Versioning
 
-This project follows [Semantic Versioning](https://semver.org/). See the [releases page](https://github.com/mdn-united/WonderZones/releases) for the changelog.
+This project follows [Semantic Versioning](https://semver.org/). See [CHANGELOG.md](CHANGELOG.md) for the changelog.
 
 ## License
 

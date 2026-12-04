@@ -24,6 +24,7 @@ namespace WonderZones
             { "err_none", "At least one zone is required." },
             { "err_sum", "The sum must not exceed 100 % (currently {0})." },
             { "err_cli", "Unknown layout or invalid percentages: {0}" },
+            { "err_save", "Settings could not be saved:\n{0}" },
             { "help_title", "WonderZones – Command line" },
             { "help_text", "WonderZones.exe [layout | percentages]\n\nExamples:\n  WonderZones.exe Wide\n  WonderZones.exe 30-40-30\n\nIf WonderZones is already running, the layout is switched there.\nThe change applies until the next restart and is not saved." }
         };
@@ -45,6 +46,7 @@ namespace WonderZones
             { "err_none", "Mindestens eine Zone nötig." },
             { "err_sum", "Summe darf 100 % nicht überschreiten (aktuell {0})." },
             { "err_cli", "Unbekanntes Layout oder ungültige Prozentwerte: {0}" },
+            { "err_save", "Einstellungen konnten nicht gespeichert werden:\n{0}" },
             { "help_title", "WonderZones – Kommandozeile" },
             { "help_text", "WonderZones.exe [Layout | Prozentwerte]\n\nBeispiele:\n  WonderZones.exe Wide\n  WonderZones.exe 30-40-30\n\nLäuft WonderZones bereits, wird das Layout dort umgestellt.\nDie Änderung gilt bis zum nächsten Neustart und wird nicht gespeichert." }
         };

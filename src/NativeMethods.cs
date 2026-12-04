@@ -9,6 +9,15 @@ namespace WonderZones
     [StructLayout(LayoutKind.Sequential)]
     public struct POINT { public int X, Y; }
 
+    [StructLayout(LayoutKind.Sequential)]
+    public struct GUITHREADINFO
+    {
+        public int cbSize;
+        public uint flags;
+        public IntPtr hwndActive, hwndFocus, hwndCapture, hwndMenuOwner, hwndMoveSize, hwndCaret;
+        public RECT rcCaret;
+    }
+
     internal static class NativeMethods
     {
         public delegate void WinEventDelegate(IntPtr hook, uint evt, IntPtr hwnd, int idObject, int idChild, uint thread, uint time);
@@ -19,6 +28,8 @@ namespace WonderZones
         public const uint WM_NCHITTEST = 0x0084;
         public const int HTCAPTION = 2;
         public const int VK_SHIFT = 0x10;
+        public const int VK_ESCAPE = 0x1B;
+        public const uint GUI_INMOVESIZE = 0x0002;
         public const int SW_RESTORE = 9;
         public const uint SWP_NOZORDER = 0x0004;
         public const uint SWP_NOACTIVATE = 0x0010;
@@ -50,6 +61,12 @@ namespace WonderZones
 
         [DllImport("user32.dll")]
         public static extern IntPtr SendMessage(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
+
+        [DllImport("user32.dll")]
+        public static extern uint GetWindowThreadProcessId(IntPtr hwnd, IntPtr pid);
+
+        [DllImport("user32.dll")]
+        public static extern bool GetGUIThreadInfo(uint threadId, ref GUITHREADINFO info);
 
         [DllImport("dwmapi.dll")]
         public static extern int DwmGetWindowAttribute(IntPtr hwnd, int attr, out RECT r, int size);

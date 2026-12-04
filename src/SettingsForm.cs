@@ -64,6 +64,7 @@ namespace WonderZones
             Button ok = new Button { Text = Strings.T("btn_save"), Left = 272, Top = 250, Width = 85 };
             Button cancel = new Button { Text = Strings.T("btn_cancel"), Left = 363, Top = 250, Width = 85, DialogResult = DialogResult.Cancel };
             ok.Click += OnSave;
+            cancel.Click += delegate { Close(); }; // nicht-modal: DialogResult schließt nicht
             AcceptButton = ok;
             CancelButton = cancel;
 
@@ -160,8 +161,13 @@ namespace WonderZones
             settings.Active = active;
             settings.Opacity = (int)opacityBox.Value;
             settings.ZoneColor = color;
-            settings.Save();
+            string error = settings.Save();
             onSaved();
+            if (error != null)
+            {
+                MessageBox.Show(this, error, "WonderZones", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return; // Fenster offen lassen, damit erneut gespeichert werden kann
+            }
             Close();
         }
     }

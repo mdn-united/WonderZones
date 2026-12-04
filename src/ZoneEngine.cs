@@ -15,6 +15,7 @@ namespace WonderZones
         private IntPtr hookStart, hookEnd;
 
         private bool dragging;
+        private bool cancelled; // Ziehen mit Esc abgebrochen
         private IntPtr dragWindow;
         private Screen currentScreen;
         private List<Rectangle> currentZones = new List<Rectangle>();
@@ -56,6 +57,7 @@ namespace WonderZones
 
             dragging = true;
             dragWindow = hwnd;
+            cancelled = false;
             currentScreen = null;
             currentIndex = -1;
             timer.Start();
@@ -66,11 +68,31 @@ namespace WonderZones
             return (NativeMethods.GetAsyncKeyState(NativeMethods.VK_SHIFT) & 0x8000) != 0;
         }
 
+        private static bool EscapeDown()
+        {
+            return (NativeMethods.GetAsyncKeyState(NativeMethods.VK_ESCAPE) & 0x8000) != 0;
+        }
+
+        // Prüft, ob das Fenster noch verschoben wird (fängt verlorene MOVESIZEEND-Ereignisse ab,
+        // z. B. wenn das Fenster während des Ziehens geschlossen wurde).
+        private static bool StillMoving(IntPtr hwnd)
+        {
+            uint tid = NativeMethods.GetWindowThreadProcessId(hwnd, IntPtr.Zero);
+            if (tid == 0) return false;
+            GUITHREADINFO info = new GUITHREADINFO();
+            info.cbSize = System.Runtime.InteropServices.Marshal.SizeOf(typeof(GUITHREADINFO));
+            if (!NativeMethods.GetGUIThreadInfo(tid, ref info)) return true; // im Zweifel weitermachen
+            return (info.flags & NativeMethods.GUI_INMOVESIZE) != 0;
+        }
+
         private void Tick()
         {
             if (!dragging) return;
 
-            if (ShiftDown())
+            if (!StillMoving(dragWindow)) { CancelDrag(); return; }
+            if (EscapeDown()) cancelled = true;
+
+            if (cancelled || ShiftDown())
             {
                 currentIndex = -1;
                 if (overlay.Visible) overlay.Hide();
@@ -103,11 +125,19 @@ namespace WonderZones
             dragging = false;
             timer.Stop();
 
-            bool snap = !ShiftDown() && currentIndex >= 0 && hwnd == dragWindow;
+            bool snap = !cancelled && !EscapeDown() && !ShiftDown() && currentIndex >= 0 && hwnd == dragWindow;
             Rectangle target = snap ? currentZones[currentIndex] : Rectangle.Empty;
             overlay.Hide();
 
             if (snap) MoveWindow(hwnd, target);
+        }
+
+        private void CancelDrag()
+        {
+            dragging = false;
+            timer.Stop();
+            currentIndex = -1;
+            overlay.Hide();
         }
 
         private static void MoveWindow(IntPtr hwnd, Rectangle r)

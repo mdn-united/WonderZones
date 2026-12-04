@@ -46,7 +46,7 @@ namespace WonderZones
                 double v;
                 if (!double.TryParse(part.Trim().Replace("%", ""), NumberStyles.Float, CultureInfo.InvariantCulture, out v))
                     throw new FormatException(Strings.T("err_value", part));
-                if (v <= 0 || v > 100) throw new FormatException(Strings.T("err_range", part));
+                if (double.IsNaN(v) || v <= 0 || v > 100) throw new FormatException(Strings.T("err_range", part));
                 list.Add(v);
             }
             if (list.Count == 0) throw new FormatException(Strings.T("err_none"));
@@ -114,7 +114,8 @@ namespace WonderZones
             }
         }
 
-        public void Save()
+        // Gibt eine Fehlermeldung zurück oder null bei Erfolg.
+        public string Save()
         {
             StringBuilder sb = new StringBuilder();
             sb.AppendLine("; WonderZones settings");
@@ -124,7 +125,17 @@ namespace WonderZones
             foreach (Layout l in Layouts) sb.AppendLine("Layout." + l.Name + "=" + ZonesText(l.Zones));
             sb.AppendLine("Color=" + ColorTranslator.ToHtml(ZoneColor));
             sb.AppendLine("Opacity=" + Opacity);
-            File.WriteAllText(FilePath, sb.ToString());
+            try
+            {
+                File.WriteAllText(FilePath, sb.ToString());
+                return null;
+            }
+            catch (Exception ex)
+            {
+                if (ex is IOException || ex is UnauthorizedAccessException || ex is System.Security.SecurityException)
+                    return Strings.T("err_save", ex.Message);
+                throw;
+            }
         }
 
         // Zonenrechtecke für einen Arbeitsbereich: volle Höhe, zentriert.
