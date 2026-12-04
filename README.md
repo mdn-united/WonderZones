@@ -7,6 +7,7 @@
 **Portable window snapping for Windows. No installer. No admin rights.**
 
 [![Release](https://img.shields.io/github/v/release/mdn-united/WonderZones?style=flat-square&color=5DCAA5)](https://github.com/mdn-united/WonderZones/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D7?style=flat-square)
 ![.NET Framework](https://img.shields.io/badge/.NET%20Framework-4.x-512BD4?style=flat-square)
 
@@ -94,3 +95,7 @@ The script produces `WonderZones.exe` in the project folder.
 ## Versioning
 
 This project follows [Semantic Versioning](https://semver.org/). See the [releases page](https://github.com/mdn-united/WonderZones/releases) for the changelog.
+
+## License
+
+Released under the [MIT License](LICENSE). Copyright (c) 2026 M.D.Neumeister.
