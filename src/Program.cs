@@ -72,7 +72,7 @@ namespace WonderZones
         private readonly ToolStripMenuItem layoutMenu;
         private readonly ToolStripMenuItem settingsItem;
         private readonly ToolStripMenuItem exitItem;
-        private readonly SynchronizationContext ui;
+        private readonly Control ui; // für Aufrufe aus dem Pipe-Thread in den UI-Thread
         private static readonly string Title = "WonderZones " + Version();
         private SettingsForm openForm;
 
@@ -84,7 +84,8 @@ namespace WonderZones
 
         public TrayContext(string startArg)
         {
-            ui = SynchronizationContext.Current;
+            ui = new Control();
+            IntPtr unused = ui.Handle; // Handle im UI-Thread erzeugen
             engine = new ZoneEngine(settings);
 
             pauseItem = new ToolStripMenuItem();
@@ -129,6 +130,9 @@ namespace WonderZones
         private void HandleArgument(string arg)
         {
             string error = settings.ApplyArgument(arg);
+#if DEBUGLOG
+            System.IO.File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "wz-debug.log"), arg + " -> " + (error ?? "ok") + " | " + Settings.ZonesText(settings.Zones) + Environment.NewLine);
+#endif
             if (error != null)
                 tray.ShowBalloonTip(4000, Title, error, ToolTipIcon.Warning);
         }
@@ -148,7 +152,7 @@ namespace WonderZones
                             string arg;
                             using (StreamReader r = new StreamReader(server, Encoding.UTF8))
                                 arg = r.ReadToEnd();
-                            if (arg.Length > 0) ui.Post(delegate { HandleArgument(arg); }, null);
+                            if (arg.Length > 0) ui.BeginInvoke((MethodInvoker)delegate { HandleArgument(arg); });
                         }
                     }
                     catch { Thread.Sleep(500); }
