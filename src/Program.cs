@@ -1,5 +1,8 @@
 using System;
 using System.Drawing;
+using System.IO;
+using System.IO.Pipes;
+using System.Text;
 using System.Threading;
 using System.Windows.Forms;
 
@@ -7,6 +10,8 @@ namespace WonderZones
 {
     internal static class Program
     {
+        public static readonly string PipeName = "WonderZones_Pipe_" + Environment.UserName;
+
         [STAThread]
         private static void Main(string[] args)
         {
@@ -15,13 +20,45 @@ namespace WonderZones
                 IconFactory.WriteIco(args[1]); // wird von build.ps1 genutzt
                 return;
             }
+
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            Settings preload = Settings.Load(); // setzt die Sprache
+
+            string arg = args.Length > 0 ? string.Join(" ", args) : null;
+            if (arg != null && (arg == "--help" || arg == "-h" || arg == "-?" || arg == "/?"))
+            {
+                MessageBox.Show(Strings.T("help_text"), Strings.T("help_title"));
+                return;
+            }
+
             bool createdNew;
             using (Mutex mutex = new Mutex(true, "WonderZones_SingleInstance", out createdNew))
             {
-                if (!createdNew) return;
-                Application.EnableVisualStyles();
-                Application.SetCompatibleTextRenderingDefault(false);
-                Application.Run(new TrayContext());
+                if (!createdNew)
+                {
+                    // Läuft schon: Argument an die laufende Instanz weiterreichen.
+                    if (arg != null) SendToRunningInstance(arg, preload);
+                    return;
+                }
+                Application.Run(new TrayContext(arg));
+            }
+        }
+
+        private static void SendToRunningInstance(string arg, Settings s)
+        {
+            try
+            {
+                using (NamedPipeClientStream c = new NamedPipeClientStream(".", PipeName, PipeDirection.Out))
+                {
+                    c.Connect(2000);
+                    byte[] data = Encoding.UTF8.GetBytes(arg);
+                    c.Write(data, 0, data.Length);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "WonderZones");
             }
         }
     }
@@ -32,6 +69,10 @@ namespace WonderZones
         private readonly ZoneEngine engine;
         private readonly NotifyIcon tray;
         private readonly ToolStripMenuItem pauseItem;
+        private readonly ToolStripMenuItem layoutMenu;
+        private readonly ToolStripMenuItem settingsItem;
+        private readonly ToolStripMenuItem exitItem;
+        private readonly SynchronizationContext ui;
         private static readonly string Title = "WonderZones " + Version();
         private SettingsForm openForm;
 
@@ -40,48 +81,99 @@ namespace WonderZones
             System.Version v = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
             return v.Major + "." + v.Minor + "." + v.Build;
         }
-        private readonly ToolStripMenuItem layoutMenu;
 
-        public TrayContext()
+        public TrayContext(string startArg)
         {
+            ui = SynchronizationContext.Current;
             engine = new ZoneEngine(settings);
 
-            pauseItem = new ToolStripMenuItem("Pausieren");
-            pauseItem.Click += delegate
-            {
-                engine.Enabled = !engine.Enabled;
-                pauseItem.Text = engine.Enabled ? "Pausieren" : "Fortsetzen";
-                tray.Text = Title + (engine.Enabled ? " (aktiv)" : " (pausiert)");
-            };
+            pauseItem = new ToolStripMenuItem();
+            pauseItem.Click += delegate { engine.Enabled = !engine.Enabled; ApplyLanguage(); };
+
+            layoutMenu = new ToolStripMenuItem();
+            settingsItem = new ToolStripMenuItem();
+            settingsItem.Click += delegate { ShowSettings(); };
+            exitItem = new ToolStripMenuItem();
+            exitItem.Click += delegate { ExitThread(); };
 
             ContextMenuStrip menu = new ContextMenuStrip();
-            layoutMenu = new ToolStripMenuItem("Layout");
             menu.Items.Add(layoutMenu);
             menu.Opening += delegate { RebuildLayoutMenu(); };
-            menu.Items.Add("Einstellungen…", null, delegate { ShowSettings(); });
+            menu.Items.Add(settingsItem);
             menu.Items.Add(pauseItem);
             menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add("Beenden", null, delegate { ExitThread(); });
+            menu.Items.Add(exitItem);
 
             tray = new NotifyIcon
             {
                 Icon = IconFactory.CreateIcon(SystemInformation.SmallIconSize.Width),
-                Text = Title + " (aktiv)",
                 ContextMenuStrip = menu,
                 Visible = true
             };
             tray.DoubleClick += delegate { ShowSettings(); };
+            ApplyLanguage();
+
+            if (startArg != null) HandleArgument(startArg);
+            StartPipeServer();
+        }
+
+        private void ApplyLanguage()
+        {
+            layoutMenu.Text = Strings.T("menu_layout");
+            settingsItem.Text = Strings.T("menu_settings");
+            exitItem.Text = Strings.T("menu_exit");
+            pauseItem.Text = Strings.T(engine.Enabled ? "menu_pause" : "menu_resume");
+            tray.Text = Title + " (" + Strings.T(engine.Enabled ? "tip_active" : "tip_paused") + ")";
+        }
+
+        private void HandleArgument(string arg)
+        {
+            string error = settings.ApplyArgument(arg);
+            if (error != null)
+                tray.ShowBalloonTip(4000, Title, error, ToolTipIcon.Warning);
+        }
+
+        // Lauscht auf Aufrufe weiterer Instanzen (Kommandozeilen-Argument).
+        private void StartPipeServer()
+        {
+            Thread t = new Thread(delegate ()
+            {
+                while (true)
+                {
+                    try
+                    {
+                        using (NamedPipeServerStream server = new NamedPipeServerStream(Program.PipeName, PipeDirection.In, 1))
+                        {
+                            server.WaitForConnection();
+                            string arg;
+                            using (StreamReader r = new StreamReader(server, Encoding.UTF8))
+                                arg = r.ReadToEnd();
+                            if (arg.Length > 0) ui.Post(delegate { HandleArgument(arg); }, null);
+                        }
+                    }
+                    catch { Thread.Sleep(500); }
+                }
+            });
+            t.IsBackground = true;
+            t.Start();
         }
 
         private void RebuildLayoutMenu()
         {
             layoutMenu.DropDownItems.Clear();
+            if (settings.TempZones != null)
+            {
+                ToolStripMenuItem custom = new ToolStripMenuItem(Strings.T("menu_custom") + "  (" + Settings.ZonesText(settings.TempZones) + ")");
+                custom.Checked = true;
+                layoutMenu.DropDownItems.Add(custom);
+                layoutMenu.DropDownItems.Add(new ToolStripSeparator());
+            }
             foreach (Settings.Layout l in settings.Layouts)
             {
                 string name = l.Name;
                 ToolStripMenuItem item = new ToolStripMenuItem(name + "  (" + Settings.ZonesText(l.Zones) + ")");
-                item.Checked = (settings.ActiveLayout.Name == name);
-                item.Click += delegate { settings.Active = name; settings.Save(); };
+                item.Checked = settings.TempZones == null && settings.ActiveLayout.Name == name;
+                item.Click += delegate { settings.Active = name; settings.TempZones = null; settings.Save(); };
                 layoutMenu.DropDownItems.Add(item);
             }
         }
@@ -89,7 +181,7 @@ namespace WonderZones
         private void ShowSettings()
         {
             if (openForm != null && !openForm.IsDisposed) { openForm.Activate(); return; }
-            openForm = new SettingsForm(settings, delegate { });
+            openForm = new SettingsForm(settings, ApplyLanguage);
             openForm.Show();
         }
 

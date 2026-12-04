@@ -18,6 +18,7 @@ namespace WonderZones
         private Button colorButton;
         private Color color;
         private bool loading;
+        private ComboBox langBox;
 
         public SettingsForm(Settings s, Action saved)
         {
@@ -28,25 +29,25 @@ namespace WonderZones
             foreach (Settings.Layout l in s.Layouts)
                 layouts.Add(new Settings.Layout { Name = l.Name, Zones = new List<double>(l.Zones) });
 
-            Text = "WonderZones – Einstellungen";
+            Text = Strings.T("form_title");
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             MinimizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
             ClientSize = new Size(460, 290);
 
-            Label l0 = new Label { Text = "Layouts:", Left = 12, Top = 10, Width = 150 };
+            Label l0 = new Label { Text = Strings.T("lbl_layouts"), Left = 12, Top = 10, Width = 150 };
             list = new ListBox { Left = 12, Top = 30, Width = 150, Height = 150 };
-            Button add = new Button { Text = "Neu", Left = 12, Top = 186, Width = 70 };
-            Button del = new Button { Text = "Löschen", Left = 92, Top = 186, Width = 70 };
+            Button add = new Button { Text = Strings.T("btn_new"), Left = 12, Top = 186, Width = 70 };
+            Button del = new Button { Text = Strings.T("btn_delete"), Left = 92, Top = 186, Width = 70 };
 
-            Label l1 = new Label { Text = "Name:", Left = 180, Top = 34, Width = 270 };
+            Label l1 = new Label { Text = Strings.T("lbl_name"), Left = 180, Top = 34, Width = 270 };
             nameBox = new TextBox { Left = 180, Top = 54, Width = 268 };
-            Label l2 = new Label { Text = "Zonen-Breiten in % (kommagetrennt, Summe ≤ 100):", Left = 180, Top = 88, Width = 270 };
+            Label l2 = new Label { Text = Strings.T("lbl_zones"), Left = 180, Top = 88, Width = 270 };
             zonesBox = new TextBox { Left = 180, Top = 108, Width = 268 };
-            Label l3 = new Label { Text = "Deckkraft Overlay (%):", Left = 180, Top = 146, Width = 130 };
+            Label l3 = new Label { Text = Strings.T("lbl_opacity"), Left = 180, Top = 146, Width = 130 };
             opacityBox = new NumericUpDown { Left = 316, Top = 142, Width = 60, Minimum = 5, Maximum = 90, Value = s.Opacity };
-            Label l4 = new Label { Text = "Farbe:", Left = 180, Top = 180, Width = 130 };
+            Label l4 = new Label { Text = Strings.T("lbl_color"), Left = 180, Top = 180, Width = 130 };
             colorButton = new Button { Left = 316, Top = 175, Width = 60, BackColor = color };
             colorButton.Click += delegate
             {
@@ -54,13 +55,19 @@ namespace WonderZones
                     if (d.ShowDialog(this) == DialogResult.OK) { color = d.Color; colorButton.BackColor = color; }
             };
 
-            Button ok = new Button { Text = "Speichern", Left = 272, Top = 250, Width = 85 };
-            Button cancel = new Button { Text = "Abbrechen", Left = 363, Top = 250, Width = 85, DialogResult = DialogResult.Cancel };
+            Label l5 = new Label { Text = Strings.T("lbl_language"), Left = 180, Top = 214, Width = 130 };
+            langBox = new ComboBox { Left = 316, Top = 210, Width = 110, DropDownStyle = ComboBoxStyle.DropDownList };
+            langBox.Items.Add("English");
+            langBox.Items.Add("Deutsch");
+            langBox.SelectedIndex = (s.Language == "de") ? 1 : 0;
+
+            Button ok = new Button { Text = Strings.T("btn_save"), Left = 272, Top = 250, Width = 85 };
+            Button cancel = new Button { Text = Strings.T("btn_cancel"), Left = 363, Top = 250, Width = 85, DialogResult = DialogResult.Cancel };
             ok.Click += OnSave;
             AcceptButton = ok;
             CancelButton = cancel;
 
-            Controls.AddRange(new Control[] { l0, list, add, del, l1, nameBox, l2, zonesBox, l3, opacityBox, l4, colorButton, ok, cancel });
+            Controls.AddRange(new Control[] { l0, list, add, del, l1, nameBox, l2, zonesBox, l3, opacityBox, l4, colorButton, l5, langBox, ok, cancel });
 
             RefreshList();
             list.SelectedIndexChanged += delegate { LoadSelected(); };
@@ -69,7 +76,7 @@ namespace WonderZones
             add.Click += delegate
             {
                 if (!CommitZones(true)) return;
-                string n = "Layout " + (layouts.Count + 1);
+                string n = Strings.T("new_layout", layouts.Count + 1);
                 layouts.Add(new Settings.Layout { Name = n, Zones = new List<double> { 50, 50 } });
                 RefreshList();
                 list.SelectedIndex = layouts.Count - 1;
@@ -132,7 +139,7 @@ namespace WonderZones
             try { l.Zones = Settings.ParseZones(zonesBox.Text); return true; }
             catch (FormatException ex)
             {
-                MessageBox.Show(this, ex.Message, "Ungültige Eingabe", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(this, ex.Message, Strings.T("err_title"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
             }
         }
@@ -144,9 +151,11 @@ namespace WonderZones
             foreach (Settings.Layout l in layouts)
                 if (!names.Add(l.Name))
                 {
-                    MessageBox.Show(this, "Layout-Namen müssen eindeutig sein: " + l.Name, "Ungültige Eingabe", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(this, Strings.T("err_unique", l.Name), Strings.T("err_title"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
+            settings.Language = (langBox.SelectedIndex == 1) ? "de" : "en";
+            Strings.Lang = settings.Language;
             settings.Layouts = layouts;
             settings.Active = active;
             settings.Opacity = (int)opacityBox.Value;

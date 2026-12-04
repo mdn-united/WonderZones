@@ -33,6 +33,8 @@ It is a single `.exe` that runs from any folder, including a USB stick or a netw
 | **Multiple layouts** | Keep several named layouts and switch between them from the tray menu. |
 | **Shift to skip** | Hold <kbd>Shift</kbd> while dragging to move a window without snapping. |
 | **Multi-monitor** | Zones are shown on the monitor under the cursor. |
+| **Command line** | Switch layouts from a shortcut or script: `WonderZones.exe 30-40-30`. |
+| **English & German** | English by default, German selectable in the settings. |
 | **Portable** | One executable, one `.ini` file next to it. Nothing is written elsewhere. |
 
 ## Getting started
@@ -52,16 +54,26 @@ It is a single `.exe` that runs from any folder, including a USB stick or a netw
 | Release outside all zones | The window stays where you dropped it |
 | Hold <kbd>Shift</kbd> while dragging | Zones are hidden, no snapping |
 | Tray icon → **Layout** | Switch the active layout |
-| Tray icon → **Settings…** | Edit layouts, overlay color and opacity |
+| Tray icon → **Settings…** | Edit layouts, overlay color, opacity and language |
 | Tray icon → **Pause** | Temporarily disable snapping |
+
+### Command line
+
+```powershell
+WonderZones.exe Wide        # activate a saved layout by name
+WonderZones.exe 30-40-30    # use zone widths directly (percent)
+```
+
+If WonderZones is already running, the layout is switched there and the call exits. Otherwise the app starts with that layout. Command-line layouts apply until the next restart and are not saved. A layout name takes precedence over a percentage list.
 
 ## Configuration
 
 Settings are stored in `WonderZones.ini` next to the executable. It is created on first start and can be edited via the tray menu or by hand.
 
 ```ini
-Active=Standard
-Layout.Standard=25,50,25
+Language=en
+Active=Default
+Layout.Default=25,50,25
 Layout.Wide=15,70,15
 Layout.Split=50,50
 Color=#0078D7
@@ -70,6 +82,7 @@ Opacity=40
 
 | Key | Description |
 |---|---|
+| `Language` | `en` (default) or `de` |
 | `Active` | Name of the layout currently in use |
 | `Layout.<Name>` | Zone widths in percent, comma-separated. The sum must not exceed 100. Unused space stays free and the zones are centered. |
 | `Color` | Overlay color as an HTML color code |

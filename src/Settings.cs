@@ -19,8 +19,11 @@ namespace WonderZones
             public List<double> Zones;
         }
 
-        public List<Layout> Layouts = new List<Layout> { new Layout { Name = "Standard", Zones = new List<double> { 25, 50, 25 } } };
-        public string Active = "Standard";
+        public List<Layout> Layouts = new List<Layout> { new Layout { Name = "Default", Zones = new List<double> { 25, 50, 25 } } };
+        public string Active = "Default";
+        public string Language = "en";
+        // Nur für diese Sitzung (Kommandozeile), wird nicht gespeichert.
+        public List<double> TempZones;
 
         public Layout ActiveLayout
         {
@@ -31,7 +34,7 @@ namespace WonderZones
             }
         }
 
-        public List<double> Zones { get { return ActiveLayout.Zones; } }
+        public List<double> Zones { get { return TempZones ?? ActiveLayout.Zones; } }
         public Color ZoneColor = Color.FromArgb(0, 120, 215);
         public int Opacity = 40; // Prozent
 
@@ -42,14 +45,14 @@ namespace WonderZones
             {
                 double v;
                 if (!double.TryParse(part.Trim().Replace("%", ""), NumberStyles.Float, CultureInfo.InvariantCulture, out v))
-                    throw new FormatException("Ungültiger Wert: " + part);
-                if (v <= 0 || v > 100) throw new FormatException("Wert muss zwischen 1 und 100 liegen: " + part);
+                    throw new FormatException(Strings.T("err_value", part));
+                if (v <= 0 || v > 100) throw new FormatException(Strings.T("err_range", part));
                 list.Add(v);
             }
-            if (list.Count == 0) throw new FormatException("Mindestens eine Zone nötig.");
+            if (list.Count == 0) throw new FormatException(Strings.T("err_none"));
             double sum = 0;
             foreach (double d in list) sum += d;
-            if (sum > 100.0001) throw new FormatException("Summe darf 100 % nicht überschreiten (aktuell " + sum.ToString("0.#", CultureInfo.InvariantCulture) + ").");
+            if (sum > 100.0001) throw new FormatException(Strings.T("err_sum", sum.ToString("0.#", CultureInfo.InvariantCulture)));
             return list;
         }
 
@@ -73,24 +76,50 @@ namespace WonderZones
                 string val = line.Substring(i + 1).Trim();
                 try
                 {
-                    if (key == "zones") loaded.Add(new Layout { Name = "Standard", Zones = ParseZones(val) });
+                    if (key == "zones") loaded.Add(new Layout { Name = "Default", Zones = ParseZones(val) });
                     else if (key.StartsWith("layout."))
                         loaded.Add(new Layout { Name = line.Substring(7, i - 7).Trim(), Zones = ParseZones(val) });
                     else if (key == "active") s.Active = val;
+                    else if (key == "language") s.Language = (val.ToLowerInvariant() == "de") ? "de" : "en";
                     else if (key == "color") s.ZoneColor = ColorTranslator.FromHtml(val);
                     else if (key == "opacity") s.Opacity = Math.Max(5, Math.Min(90, int.Parse(val)));
                 }
                 catch { /* fehlerhafte Zeile: Standardwert behalten */ }
             }
             if (loaded.Count > 0) s.Layouts = loaded;
+            Strings.Lang = s.Language;
             return s;
+        }
+
+        // Wendet ein Kommandozeilen-Argument an: Layout-Name oder Prozentliste (z. B. 30-40-30).
+        // Gibt eine Fehlermeldung zurück oder null bei Erfolg.
+        public string ApplyArgument(string arg)
+        {
+            arg = (arg ?? "").Trim();
+            foreach (Layout l in Layouts)
+                if (string.Equals(l.Name, arg, StringComparison.OrdinalIgnoreCase))
+                {
+                    Active = l.Name;
+                    TempZones = null;
+                    return null;
+                }
+            try
+            {
+                TempZones = ParseZones(arg.Replace('-', ','));
+                return null;
+            }
+            catch (FormatException)
+            {
+                return Strings.T("err_cli", arg);
+            }
         }
 
         public void Save()
         {
             StringBuilder sb = new StringBuilder();
-            sb.AppendLine("; WonderZones - Einstellungen");
-            sb.AppendLine("; Zones = Breiten der Zonen in Prozent der Bildschirmbreite (Summe <= 100, Rest bleibt frei, Zonen sind zentriert)");
+            sb.AppendLine("; WonderZones settings");
+            sb.AppendLine("; Layout.<Name> = zone widths in percent of the screen width (sum <= 100, remaining space stays free, zones are centered)");
+            sb.AppendLine("Language=" + Language);
             sb.AppendLine("Active=" + Active);
             foreach (Layout l in Layouts) sb.AppendLine("Layout." + l.Name + "=" + ZonesText(l.Zones));
             sb.AppendLine("Color=" + ColorTranslator.ToHtml(ZoneColor));

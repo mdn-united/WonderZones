@@ -5,7 +5,7 @@ if (-not (Test-Path $csc)) { $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framewo
 $root = $PSScriptRoot
 $exe = "$root\WonderZones.exe"
 $ico = "$root\src\app.ico"
-$refs = '/r:System.dll', '/r:System.Drawing.dll', '/r:System.Windows.Forms.dll'
+$refs = '/r:System.dll', '/r:System.Core.dll', '/r:System.Drawing.dll', '/r:System.Windows.Forms.dll'
 
 Get-Process WonderZones -ErrorAction SilentlyContinue | Stop-Process -Force
 
