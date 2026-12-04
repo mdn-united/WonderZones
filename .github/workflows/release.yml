@@ -1,0 +1,61 @@
+# Baut WonderZones.exe, lässt sie über die SignPath Foundation signieren
+# und hängt die signierte Datei bei einem Tag (v*) an das GitHub-Release.
+name: Build & Sign
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write   # für das Erstellen des Releases
+  actions: read     # SignPath lädt das Build-Artefakt herunter
+
+jobs:
+  build-and-sign:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        shell: pwsh
+        run: ./build.ps1
+
+      - name: Unsigniertes Artefakt hochladen
+        id: upload-unsigned
+        uses: actions/upload-artifact@v4
+        with:
+          name: WonderZones-unsigned
+          path: WonderZones.exe
+          if-no-files-found: error
+
+      - name: Bei SignPath signieren
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          github-artifact-id: ${{ steps.upload-unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed
+
+      - name: Signatur prüfen
+        shell: pwsh
+        run: |
+          $sig = Get-AuthenticodeSignature signed/WonderZones.exe
+          $sig | Format-List Status, StatusMessage, SignerCertificate
+          if ($sig.Status -ne 'Valid') { throw "Signatur ungültig: $($sig.Status)" }
+
+      - name: Signiertes Artefakt hochladen
+        uses: actions/upload-artifact@v4
+        with:
+          name: WonderZones
+          path: signed/WonderZones.exe
+
+      - name: Release erstellen
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: signed/WonderZones.exe
+          generate_release_notes: true
