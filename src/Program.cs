@@ -32,7 +32,14 @@ namespace WonderZones
         private readonly ZoneEngine engine;
         private readonly NotifyIcon tray;
         private readonly ToolStripMenuItem pauseItem;
+        private static readonly string Title = "WonderZones " + Version();
         private SettingsForm openForm;
+
+        private static string Version()
+        {
+            System.Version v = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
+            return v.Major + "." + v.Minor + "." + v.Build;
+        }
         private readonly ToolStripMenuItem layoutMenu;
 
         public TrayContext()
@@ -44,7 +51,7 @@ namespace WonderZones
             {
                 engine.Enabled = !engine.Enabled;
                 pauseItem.Text = engine.Enabled ? "Pausieren" : "Fortsetzen";
-                tray.Text = engine.Enabled ? "WonderZones (aktiv)" : "WonderZones (pausiert)";
+                tray.Text = Title + (engine.Enabled ? " (aktiv)" : " (pausiert)");
             };
 
             ContextMenuStrip menu = new ContextMenuStrip();
@@ -59,7 +66,7 @@ namespace WonderZones
             tray = new NotifyIcon
             {
                 Icon = IconFactory.CreateIcon(SystemInformation.SmallIconSize.Width),
-                Text = "WonderZones (aktiv)",
+                Text = Title + " (aktiv)",
                 ContextMenuStrip = menu,
                 Visible = true
             };
