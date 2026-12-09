@@ -53,9 +53,10 @@ It is a single `.exe` that runs from any folder, including a USB stick or a netw
 | Release over a zone | The window snaps into that zone |
 | Release outside all zones | The window stays where you dropped it |
 | Hold <kbd>Shift</kbd> while dragging | Zones are hidden, no snapping |
-| Tray icon → **Layout** | Switch the active layout |
-| Tray icon → **Settings…** | Edit layouts, overlay color, opacity and language |
-| Tray icon → **Pause** | Temporarily disable snapping |
+| Left-click the tray icon | Choose the active layout (preset) |
+| Right-click the tray icon → **Layout** | Switch the active layout |
+| Right-click the tray icon → **Settings…** | Edit layouts, overlay color, opacity and language |
+| Right-click the tray icon → **Pause** | Temporarily disable snapping |
 
 ### Command line
 
