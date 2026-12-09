@@ -3,6 +3,11 @@
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project follows [Semantic Versioning](https://semver.org/).
 
+## 1.2.1 - 2026-12-09
+
+### Changed
+- Left-clicking the tray icon now shows the layout (preset) selection; right-click opens the full menu. Double-click no longer opens the settings.
+
 ## 1.2.0 - 2026-12-04
 
 ### Fixed

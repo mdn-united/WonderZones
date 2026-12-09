@@ -99,7 +99,7 @@ namespace WonderZones
 
             ContextMenuStrip menu = new ContextMenuStrip();
             menu.Items.Add(layoutMenu);
-            menu.Opening += delegate { RebuildLayoutMenu(); };
+            menu.Opening += delegate { FillLayoutItems(layoutMenu.DropDownItems); };
             menu.Items.Add(settingsItem);
             menu.Items.Add(pauseItem);
             menu.Items.Add(new ToolStripSeparator());
@@ -111,7 +111,18 @@ namespace WonderZones
                 ContextMenuStrip = menu,
                 Visible = true
             };
-            tray.DoubleClick += delegate { ShowSettings(); };
+            // Linksklick zeigt nur die Preset-Auswahl, Rechtsklick das volle Menü (macht das NotifyIcon selbst).
+            ContextMenuStrip presetMenu = new ContextMenuStrip();
+            presetMenu.Closed += delegate { tray.ContextMenuStrip = menu; };
+            tray.MouseUp += delegate (object s, MouseEventArgs e)
+            {
+                if (e.Button != MouseButtons.Left) return;
+                FillLayoutItems(presetMenu.Items);
+                tray.ContextMenuStrip = presetMenu;
+                System.Reflection.MethodInfo mi = typeof(NotifyIcon).GetMethod("ShowContextMenu",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                if (mi != null) mi.Invoke(tray, null);
+            };
             ApplyLanguage();
 
             if (startArg != null) HandleArgument(startArg);
@@ -162,15 +173,15 @@ namespace WonderZones
             t.Start();
         }
 
-        private void RebuildLayoutMenu()
+        private void FillLayoutItems(ToolStripItemCollection items)
         {
-            layoutMenu.DropDownItems.Clear();
+            items.Clear();
             if (settings.TempZones != null)
             {
                 ToolStripMenuItem custom = new ToolStripMenuItem(Strings.T("menu_custom") + "  (" + Settings.ZonesText(settings.TempZones) + ")");
                 custom.Checked = true;
-                layoutMenu.DropDownItems.Add(custom);
-                layoutMenu.DropDownItems.Add(new ToolStripSeparator());
+                items.Add(custom);
+                items.Add(new ToolStripSeparator());
             }
             foreach (Settings.Layout l in settings.Layouts)
             {
@@ -178,7 +189,7 @@ namespace WonderZones
                 ToolStripMenuItem item = new ToolStripMenuItem(name + "  (" + Settings.ZonesText(l.Zones) + ")");
                 item.Checked = settings.TempZones == null && settings.ActiveLayout.Name == name;
                 item.Click += delegate { settings.Active = name; settings.TempZones = null; ShowSaveError(settings.Save()); };
-                layoutMenu.DropDownItems.Add(item);
+                items.Add(item);
             }
         }
 
